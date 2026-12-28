@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="The .camna course file format, version 0.1.0.">
+  <title>File format · Camna</title>
+  <link rel="icon" href="/icon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/icon.png" alt="">Camna</a>
+    <nav aria-label="Site">
+      <a href="/format/" aria-current="page">File format</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/support/">Support</a>
+    </nav>
+  </header>
+  <main>
+<h1>The .camna file format</h1>
+<p class="muted">Version 0.1.0</p>
+<p>A <code>.camna</code> file holds one course. It is a standard <strong>ZIP</strong> archive with the
+course details in <code>manifest.json</code>, lessons written in Markdown, and the images, audio and PDFs
+they use.</p>
+<div class="wrap"><table>
+<tr><th>Extension</th><td><code>.camna</code></td></tr>
+<tr><th>MIME type</th><td><code>application/vnd.camna.package+zip</code></td></tr>
+<tr><th>Schemas</th><td><a href="/schemas/manifest.schema.json">manifest.schema.json</a>,
+<a href="/schemas/blocks.schema.json">blocks.schema.json</a></td></tr>
+<tr><th>Example</th><td><a href="/norsk-b1.camna" download>norsk-b1.camna</a></td></tr>
+</table></div>
+
+<h2>Inside the archive</h2>
+<pre><code>manifest.json          Course details, version, author, list of modules
+assets/                Images, audio and PDFs
+  cover.webp
+modules/
+  01-intro/
+    lesson.md          The lesson, in Markdown
+    blocks.json        Flashcards and questions</code></pre>
+<p><code>manifest.json</code> is at the top level of the archive, not inside a folder.</p>
+
+<h2>manifest.json</h2>
+<pre><code>{
+  "spec_version": "0.1.0",
+  "id": "vn.camna.norsk-b1",
+  "title": "Practical Norwegian B1",
+  "language": "en",
+  "target_language": "no",
+  "version": "1.0.0",
+  "cover": "assets/cover.webp",
+  "license": "CC-BY-NC-4.0",
+  "modules": [
+    {
+      "id": "mod_01_intro",
+      "title": "Lesson 1: Introductions",
+      "order": 1,
+      "content": "modules/01-intro/lesson.md",
+      "blocks": "modules/01-intro/blocks.json"
+    }
+  ]
+}</code></pre>
+<div class="wrap"><table>
+<tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
+<tr><td><code>spec_version</code></td><td>Yes</td><td>The format version, <code>0.1.0</code>.</td></tr>
+<tr><td><code>id</code></td><td>Yes</td><td>The course's permanent ID: lowercase, in parts separated by dots.</td></tr>
+<tr><td><code>title</code></td><td>Yes</td><td>The course title.</td></tr>
+<tr><td><code>version</code></td><td>Yes</td><td><code>MAJOR.MINOR.PATCH</code>, compared number by number, so 1.10.0 is higher than 1.9.0.</td></tr>
+<tr><td><code>modules</code></td><td>Yes</td><td>The lessons. Each has an <code>id</code>, <code>title</code>, <code>order</code> (from 1), and the paths <code>content</code> and <code>blocks</code>.</td></tr>
+<tr><td><code>subtitle</code>, <code>description</code></td><td>No</td><td>Shown with the title.</td></tr>
+<tr><td><code>language</code>, <code>target_language</code></td><td>No</td><td>The language the course is written in, and the one it teaches.</td></tr>
+<tr><td><code>author</code></td><td>No</td><td><code>name</code> and <code>contact</code>.</td></tr>
+<tr><td><code>cover</code></td><td>No</td><td>Path of the cover image.</td></tr>
+<tr><td><code>license</code></td><td>No</td><td>For example <code>CC-BY-NC-4.0</code>.</td></tr>
+<tr><td><code>updated_at</code></td><td>No</td><td>Date and time of the last change.</td></tr>
+</table></div>
+<p>Every path is relative to the course folder and must stay inside it. Every file named must exist.</p>
+
+<h2>blocks.json</h2>
+<p>Flashcards and questions that belong to a lesson. <code>module_id</code> matches the module's
+<code>id</code> in the manifest.</p>
+<pre><code>{
+  "module_id": "mod_01_intro",
+  "blocks": [
+    {
+      "id": "blk_fc_001",
+      "type": "flashcard",
+      "front": "Hyggelig å møte deg!",
+      "back": "Nice to meet you!"
+    },
+    {
+      "id": "blk_quiz_001",
+      "type": "multiple_choice",
+      "question": "What does the word 'erfaring' mean?",
+      "options": ["Experience", "Plan", "Habit", "Goal"],
+      "answer_index": 0,
+      "explanation": "En erfaring = an experience."
+    }
+  ]
+}</code></pre>
+<div class="wrap"><table>
+<tr><th>Type</th><th>Required fields</th><th>Optional fields</th></tr>
+<tr><td><code>flashcard</code></td><td><code>front</code>, <code>back</code></td><td><code>note</code>, <code>tags</code></td></tr>
+<tr><td><code>multiple_choice</code></td><td><code>question</code>, <code>options</code>, <code>answer_index</code> (counted from 0)</td><td><code>explanation</code>, <code>tags</code></td></tr>
+</table></div>
+<p>Every block also needs an <code>id</code> that is unique in the whole course.</p>
+
+<h2>Updating a course</h2>
+<p>A learner's progress is kept on their device, never in the <code>.camna</code> file. It is linked to
+the course, module and block IDs. When you publish an update:</p>
+<ul>
+  <li>raise <code>version</code>;</li>
+  <li>keep every existing <code>id</code>, even if you change the content;</li>
+  <li>give new modules and blocks new IDs.</li>
+</ul>
+<p>Learners then import the new file over the old one and keep their progress.</p>
+
+<h2>Checks on import</h2>
+<p>Camna refuses a file that is not a valid ZIP archive, does not match the schemas, is missing a file it
+names, writes outside its own folder, or was made for a newer format version. Raw HTML and scripts in
+lessons do not run, and images from the internet are not loaded.</p>
+  </main>
+  <footer>
+    &copy; 2026 Quang Than Company Limited, Vietnam · <a href="mailto:support@quangthan.com">support@quangthan.com</a>
+  </footer>
+</body>
+</html>
