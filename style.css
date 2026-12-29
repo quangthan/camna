@@ -18,6 +18,7 @@ nav a:hover, nav a[aria-current="page"] { color:var(--fg); }
 main { padding-top:28px; padding-bottom:40px; }
 h1 { font-size:1.9rem; line-height:1.25; margin:0 0 8px; }
 h2 { font-size:1.2rem; margin:32px 0 8px; }
+h3 { font-size:1rem; margin:24px 0 8px; }
 a { color:var(--accent); }
 .muted { color:var(--muted); }
 .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px;

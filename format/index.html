@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index, follow">
-  <meta name="description" content="The .camna course file format, version 0.1.0.">
+  <meta name="description" content="The .camna course file format, version 0.2.0.">
   <title>File format · Camna</title>
   <link rel="icon" href="/icon.png">
   <link rel="stylesheet" href="/style.css">
@@ -21,10 +21,12 @@
   </header>
   <main>
 <h1>The .camna file format</h1>
-<p class="muted">Version 0.1.0</p>
+<p class="muted">Version 0.2.0</p>
 <p>A <code>.camna</code> file holds one course. It is a standard <strong>ZIP</strong> archive with the
 course details in <code>manifest.json</code>, lessons written in Markdown, and the images, audio and PDFs
 they use.</p>
+<p>Version 0.2.0 adds eight types of exercise, pictures and sound in flashcards and exercises, and
+exercises inside the lesson text. See <a href="#versions">format versions</a> for which one to use.</p>
 <div class="wrap"><table>
 <tr><th>Extension</th><td><code>.camna</code></td></tr>
 <tr><th>MIME type</th><td><code>application/vnd.camna.package+zip</code></td></tr>
@@ -40,7 +42,7 @@ assets/                Images, audio and PDFs
 modules/
   01-intro/
     lesson.md          The lesson, in Markdown
-    blocks.json        Flashcards and questions</code></pre>
+    blocks.json        Flashcards and exercises</code></pre>
 <p><code>manifest.json</code> is at the top level of the archive, not inside a folder.</p>
 
 <h2>manifest.json</h2>
@@ -65,7 +67,7 @@ modules/
 }</code></pre>
 <div class="wrap"><table>
 <tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
-<tr><td><code>spec_version</code></td><td>Yes</td><td>The format version, <code>0.1.0</code>.</td></tr>
+<tr><td><code>spec_version</code></td><td>Yes</td><td><code>0.1.0</code> or <code>0.2.0</code>. See <a href="#versions">format versions</a>.</td></tr>
 <tr><td><code>id</code></td><td>Yes</td><td>The course's permanent ID: lowercase, in parts separated by dots.</td></tr>
 <tr><td><code>title</code></td><td>Yes</td><td>The course title.</td></tr>
 <tr><td><code>version</code></td><td>Yes</td><td><code>MAJOR.MINOR.PATCH</code>, compared number by number, so 1.10.0 is higher than 1.9.0.</td></tr>
@@ -80,7 +82,7 @@ modules/
 <p>Every path is relative to the course folder and must stay inside it. Every file named must exist.</p>
 
 <h2>blocks.json</h2>
-<p>Flashcards and questions that belong to a lesson. <code>module_id</code> matches the module's
+<p>Flashcards and exercises that belong to a lesson. <code>module_id</code> matches the module's
 <code>id</code> in the manifest.</p>
 <pre><code>{
   "module_id": "mod_01_intro",
@@ -102,11 +104,142 @@ modules/
   ]
 }</code></pre>
 <div class="wrap"><table>
-<tr><th>Type</th><th>Required fields</th><th>Optional fields</th></tr>
-<tr><td><code>flashcard</code></td><td><code>front</code>, <code>back</code></td><td><code>note</code>, <code>tags</code></td></tr>
-<tr><td><code>multiple_choice</code></td><td><code>question</code>, <code>options</code>, <code>answer_index</code> (counted from 0)</td><td><code>explanation</code>, <code>tags</code></td></tr>
+<tr><th>Type</th><th>Required fields</th><th>Optional fields</th><th>Rules</th><th>Since</th></tr>
+<tr><td><code>flashcard</code></td><td><code>front</code>, <code>back</code></td><td><code>note</code></td><td></td><td>0.1.0</td></tr>
+<tr><td><code>multiple_choice</code></td><td><code>question</code>, <code>options</code>, <code>answer_index</code></td><td></td><td><code>answer_index</code> is a position in <code>options</code>.</td><td>0.1.0</td></tr>
+<tr><td><code>fill_blanks</code></td><td><code>text</code></td><td><code>question</code>, <code>input</code>, <code>extra_words</code></td><td>At least one gap, written <code>[[answer]]</code> or <code>[[answer|other answer]]</code>. <code>input</code> is <code>type</code> (default) or <code>choose</code>, which offers the first answer of each gap and the <code>extra_words</code>.</td><td>0.2.0</td></tr>
+<tr><td><code>type_answer</code></td><td><code>question</code>, <code>answers</code></td><td></td><td>At least one accepted answer. The first is shown as the solution.</td><td>0.2.0</td></tr>
+<tr><td><code>order</code></td><td><code>question</code>, <code>items</code></td><td><code>layout</code>, <code>other_orders</code></td><td>2 to 12 items, in the right order. <code>layout</code> is <code>list</code> (default) or <code>line</code>. Each of <code>other_orders</code> lists every position once.</td><td>0.2.0</td></tr>
+<tr><td><code>match</code></td><td><code>question</code>, <code>pairs</code> (<code>left</code>, <code>right</code>)</td><td></td><td>2 to 8 pairs, no <code>left</code> twice. Pairs with the same <code>right</code> are interchangeable.</td><td>0.2.0</td></tr>
+<tr><td><code>sort</code></td><td><code>question</code>, <code>groups</code>, <code>items</code> (<code>text</code>, <code>group</code>)</td><td></td><td>2 to 4 groups, 2 to 16 items. <code>group</code> is a position in <code>groups</code>.</td><td>0.2.0</td></tr>
+<tr><td><code>label_image</code></td><td><code>question</code>, <code>image</code>, <code>labels</code> (<code>text</code>, <code>x</code>, <code>y</code>)</td><td><code>extra_words</code></td><td>2 to 12 labels. <code>x</code> and <code>y</code> run from 0 to 1, from the top left of the picture.</td><td>0.2.0</td></tr>
+<tr><td><code>dialogue</code></td><td><code>scene</code>, <code>lines</code> (<code>id</code>, <code>speaker</code>, <code>text</code>)</td><td>In each line: <code>audio</code>, <code>replies</code> (<code>text</code>, <code>is_best</code>, <code>feedback</code>, <code>next</code>)</td><td>Starts at the first line. 2 to 4 replies, at least one of them best. <code>next</code> names a later line. Without it, or without <code>replies</code>, the dialogue ends.</td><td>0.2.0</td></tr>
+<tr><td><code>speak</code></td><td><code>question</code></td><td><code>model_text</code>, <code>max_seconds</code>, <code>checklist</code></td><td><code>audio</code> is the model to compare with. <code>max_seconds</code> is 5 to 300, or 60 if absent.</td><td>0.2.0</td></tr>
 </table></div>
-<p>Every block also needs an <code>id</code> that is unique in the whole course.</p>
+<ul>
+  <li>Every block needs an <code>id</code> that is unique in the whole course, and can have
+  <code>tags</code>. Positions count from 0.</li>
+  <li>Every type except <code>flashcard</code> is an exercise. All exercises except <code>speak</code>
+  can have an <code>explanation</code>.</li>
+  <li>Text in blocks is plain text. In the types since 0.2.0, answers, pieces, labels and lines can't
+  be empty.</li>
+</ul>
+
+<h3>Pictures and sound</h3>
+<p>Since 0.2.0, all exercises except <code>dialogue</code> can have an <code>image</code>, an
+<code>image_alt</code> that describes it, and an <code>audio</code> recording. Flashcards can have
+<code>image</code> and <code>image_alt</code> for the front, <code>front_audio</code> and
+<code>back_audio</code>. Recordings are <code>.mp3</code>, <code>.m4a</code>, <code>.aac</code> or
+<code>.wav</code>.</p>
+
+<h3>Examples of the new types</h3>
+<pre><code>{
+  "module_id": "mod_01_intro",
+  "blocks": [
+    {
+      "id": "blk_ex_fill",
+      "type": "fill_blanks",
+      "input": "choose",
+      "extra_words": ["i"],
+      "text": "Jeg er enig [[med]] deg. Vi ble enige [[om]] en løsning."
+    },
+    {
+      "id": "blk_ex_answer",
+      "type": "type_answer",
+      "question": "Write what you hear.",
+      "audio": "assets/godt-poeng.m4a",
+      "answers": ["Du har et godt poeng."]
+    },
+    {
+      "id": "blk_ex_order",
+      "type": "order",
+      "layout": "line",
+      "question": "Build a sentence.",
+      "items": ["jeg", "kjøper", "brød", "i dag"],
+      "other_orders": [[3, 1, 0, 2]]
+    },
+    {
+      "id": "blk_ex_match",
+      "type": "match",
+      "question": "Match the phrases.",
+      "pairs": [
+        { "left": "Du har et godt poeng.", "right": "You have a good point." },
+        { "left": "La meg få snakke ferdig.", "right": "Let me finish." }
+      ]
+    },
+    {
+      "id": "blk_ex_sort",
+      "type": "sort",
+      "question": "En or et?",
+      "groups": ["en", "et"],
+      "items": [{ "text": "bil", "group": 0 }, { "text": "hus", "group": 1 }]
+    },
+    {
+      "id": "blk_ex_label",
+      "type": "label_image",
+      "question": "Name the things in the kitchen.",
+      "image": "assets/kitchen.webp",
+      "image_alt": "A kitchen with a fridge and a stove",
+      "labels": [
+        { "text": "kjøleskap", "x": 0.18, "y": 0.42 },
+        { "text": "komfyr", "x": 0.6, "y": 0.55 }
+      ]
+    },
+    {
+      "id": "blk_ex_dialogue",
+      "type": "dialogue",
+      "scene": "You and Kari discuss a car-free city centre.",
+      "lines": [
+        {
+          "id": "a",
+          "speaker": "Kari",
+          "text": "Jeg mener at sentrum bør bli helt bilfritt.",
+          "replies": [
+            {
+              "text": "Nei, det er feil.",
+              "is_best": false,
+              "feedback": "This closes the discussion. Add a reason or a question.",
+              "next": "b"
+            },
+            {
+              "text": "Du har et godt poeng, men hva med dem som trenger bil?",
+              "is_best": true,
+              "next": "c"
+            }
+          ]
+        },
+        { "id": "b", "speaker": "Kari", "text": "Å? Hvorfor mener du det?" },
+        { "id": "c", "speaker": "Kari", "text": "Det er sant. Kanskje det bør finnes unntak." }
+      ]
+    },
+    {
+      "id": "blk_ex_speak",
+      "type": "speak",
+      "question": "Partly agree, then give one reason.",
+      "model_text": "Det kan godt hende, men ...",
+      "max_seconds": 45,
+      "checklist": ["Did I respond to the other person's point first?"]
+    }
+  ]
+}</code></pre>
+
+<h2>Exercises in the lesson text</h2>
+<p>Since 0.2.0, a line of <code>lesson.md</code> that holds only a link to an exercise shows that
+exercise there:</p>
+<pre><code>You are enig med a person, but enig om something you decide together.
+
+[Practice](block:blk_ex_fill)
+
+Read the sentences aloud once more.</code></pre>
+<p>The link must name an exercise of the same lesson, not a flashcard. Each exercise can be placed once,
+and the link can't be part of a paragraph. Exercises that aren't placed follow at the end of the
+lesson.</p>
+
+<h2 id="versions">Format versions</h2>
+<p>A course that uses anything marked &ldquo;since 0.2.0&rdquo; must have
+<code>"spec_version": "0.2.0"</code>. Use <code>0.1.0</code> for any other course, so that older versions
+of Camna can open it too.</p>
+<p>Camna 1.0.0 opens only 0.1.0 courses. The next version of the app will open both.</p>
 
 <h2>Updating a course</h2>
 <p>A learner's progress is kept on their device, never in the <code>.camna</code> file. It is linked to
@@ -120,7 +253,8 @@ the course, module and block IDs. When you publish an update:</p>
 
 <h2>Checks on import</h2>
 <p>Camna refuses a file that is not a valid ZIP archive, does not match the schemas, is missing a file it
-names, writes outside its own folder, or was made for a newer format version. Raw HTML and scripts in
+names, breaks one of the rules above, writes outside its own folder, or was made for a newer format
+version. Raw HTML and scripts in
 lessons do not run, and images from the internet are not loaded.</p>
   </main>
   <footer>
