@@ -1,13 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Camna Blocks v0.2",
+  "title": "Camna Blocks v0.3",
   "type": "object",
   "required": [
-    "module_id",
     "blocks"
   ],
   "properties": {
     "module_id": {
+      "type": "string"
+    },
+    "section_id": {
       "type": "string"
     },
     "blocks": {
@@ -504,5 +506,38 @@
         ]
       }
     }
+  },
+  "if": {
+    "required": [
+      "section_id"
+    ]
+  },
+  "then": {
+    "properties": {
+      "blocks": {
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "type": {
+              "enum": [
+                "multiple_choice",
+                "fill_blanks",
+                "type_answer",
+                "order",
+                "match",
+                "sort",
+                "label_image",
+                "dialogue"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "required": [
+      "module_id"
+    ]
   }
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index, follow">
-  <meta name="description" content="The .camna course file format, version 0.2.0.">
+  <meta name="description" content="The .camna course file format, version 0.3.0.">
   <title>File format · Camna</title>
   <link rel="icon" href="/icon.png">
   <link rel="stylesheet" href="/style.css">
@@ -21,12 +21,13 @@
   </header>
   <main>
 <h1>The .camna file format</h1>
-<p class="muted">Version 0.2.0</p>
+<p class="muted">Version 0.3.0</p>
 <p>A <code>.camna</code> file holds one course. It is a standard <strong>ZIP</strong> archive with the
 course details in <code>manifest.json</code>, lessons written in Markdown, and the images, audio and PDFs
 they use.</p>
-<p>Version 0.2.0 adds eight types of exercise, pictures and sound in flashcards and exercises, and
-exercises inside the lesson text. See <a href="#versions">format versions</a> for which one to use.</p>
+<p>Version 0.3.0 adds <a href="#sections">sections</a>, which can be locked and can have a test. Version
+0.2.0 added eight types of exercise, pictures and sound in flashcards and exercises, and exercises inside
+the lesson text. See <a href="#versions">format versions</a> for which one to use.</p>
 <div class="wrap"><table>
 <tr><th>Extension</th><td><code>.camna</code></td></tr>
 <tr><th>MIME type</th><td><code>application/vnd.camna.package+zip</code></td></tr>
@@ -39,6 +40,8 @@ exercises inside the lesson text. See <a href="#versions">format versions</a> fo
 <pre><code>manifest.json          Course details, version, author, list of modules
 assets/                Images, audio and PDFs
   cover.webp
+tests/                 Section tests, if any
+  a1.json
 modules/
   01-intro/
     lesson.md          The lesson, in Markdown
@@ -67,11 +70,12 @@ modules/
 }</code></pre>
 <div class="wrap"><table>
 <tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
-<tr><td><code>spec_version</code></td><td>Yes</td><td><code>0.1.0</code> or <code>0.2.0</code>. See <a href="#versions">format versions</a>.</td></tr>
+<tr><td><code>spec_version</code></td><td>Yes</td><td><code>0.1.0</code>, <code>0.2.0</code> or <code>0.3.0</code>. See <a href="#versions">format versions</a>.</td></tr>
 <tr><td><code>id</code></td><td>Yes</td><td>The course's permanent ID: lowercase, in parts separated by dots.</td></tr>
 <tr><td><code>title</code></td><td>Yes</td><td>The course title.</td></tr>
 <tr><td><code>version</code></td><td>Yes</td><td><code>MAJOR.MINOR.PATCH</code>, compared number by number, so 1.10.0 is higher than 1.9.0.</td></tr>
-<tr><td><code>modules</code></td><td>Yes</td><td>The lessons. Each has an <code>id</code>, <code>title</code>, <code>order</code> (from 1), and the paths <code>content</code> and <code>blocks</code>.</td></tr>
+<tr><td><code>modules</code></td><td>Yes</td><td>The lessons. Each has an <code>id</code>, <code>title</code>, <code>order</code> (from 1), and the paths <code>content</code> and <code>blocks</code>. In a course with sections, also a <code>section_id</code>.</td></tr>
+<tr><td><code>sections</code></td><td>No</td><td>Groups of lessons, since 0.3.0. See <a href="#sections">sections</a>.</td></tr>
 <tr><td><code>subtitle</code>, <code>description</code></td><td>No</td><td>Shown with the title.</td></tr>
 <tr><td><code>language</code>, <code>target_language</code></td><td>No</td><td>The language the course is written in, and the one it teaches.</td></tr>
 <tr><td><code>author</code></td><td>No</td><td><code>name</code> and <code>contact</code>.</td></tr>
@@ -235,19 +239,100 @@ Read the sentences aloud once more.</code></pre>
 and the link can't be part of a paragraph. Exercises that aren't placed follow at the end of the
 lesson.</p>
 
+<h2 id="sections">Sections</h2>
+<p>Since 0.3.0, a course can group its lessons into sections, such as levels or units. Without
+<code>sections</code>, it is one flat list. In <code>manifest.json</code>:</p>
+<pre><code>{
+  "spec_version": "0.3.0",
+  "id": "vn.camna.norsk",
+  "title": "Practical Norwegian",
+  "version": "1.0.0",
+  "sections": [
+    {
+      "id": "a1",
+      "title": "A1 Beginner",
+      "description": "First words and phrases",
+      "order": 1,
+      "test": { "blocks": "tests/a1.json", "pass_percent": 80 }
+    },
+    {
+      "id": "a2",
+      "title": "A2 Elementary",
+      "order": 2,
+      "requires": ["a1"]
+    }
+  ],
+  "modules": [
+    {
+      "id": "mod_greetings",
+      "section_id": "a1",
+      "title": "Greetings",
+      "order": 1,
+      "content": "modules/01-greetings/lesson.md",
+      "blocks": "modules/01-greetings/blocks.json"
+    },
+    {
+      "id": "mod_travel",
+      "section_id": "a2",
+      "title": "Travel",
+      "order": 1,
+      "content": "modules/02-travel/lesson.md",
+      "blocks": "modules/02-travel/blocks.json"
+    }
+  ]
+}</code></pre>
+<p>Here A1 is open to everyone, and A2 opens when A1 is finished.</p>
+<div class="wrap"><table>
+<tr><th>Field</th><th>Required</th><th>Rules</th></tr>
+<tr><td><code>id</code>, <code>title</code>, <code>order</code></td><td>Yes</td><td>No <code>id</code> or <code>order</code> twice. <code>order</code> counts from 1.</td></tr>
+<tr><td><code>description</code></td><td>No</td><td>Shown with the title.</td></tr>
+<tr><td><code>requires</code></td><td>No</td><td>IDs of the sections that must be finished first. Each must have a lower <code>order</code>, and none is listed twice. If absent or empty, the section is open to everyone.</td></tr>
+<tr><td><code>test</code></td><td>No</td><td><code>blocks</code> is required: the path of the test file. <code>pass_percent</code> is a whole number from 1 to 100, or 80 if absent. <code>required</code> is <code>true</code> or <code>false</code> (default).</td></tr>
+</table></div>
+<ul>
+  <li>If a course has <code>sections</code>, there is at least one, every module has a
+  <code>section_id</code> that names one of them, and every section has at least one module. A course
+  without <code>sections</code> can't use <code>section_id</code>.</li>
+  <li>With sections, a module's <code>order</code> is its position within the section.</li>
+  <li>A section is finished when all its lessons are completed or its test is passed. If the test has
+  <code>"required": true</code>, only passing it finishes the section.</li>
+</ul>
+
+<h3>Section tests</h3>
+<p>A test file is like <code>blocks.json</code>, but has <code>section_id</code> instead of
+<code>module_id</code>:</p>
+<pre><code>{
+  "section_id": "a1",
+  "blocks": [
+    {
+      "id": "blk_test_a1_1",
+      "type": "type_answer",
+      "question": "How do you say 'Nice to meet you!'?",
+      "answers": ["Hyggelig å møte deg!"]
+    }
+  ]
+}</code></pre>
+<p>It holds at least one exercise, and no <code>flashcard</code> or <code>speak</code>. Its block IDs are
+also unique in the whole course, and a lesson can't show its exercises.</p>
+
 <h2 id="versions">Format versions</h2>
-<p>A course that uses anything marked &ldquo;since 0.2.0&rdquo; must have
-<code>"spec_version": "0.2.0"</code>. Use <code>0.1.0</code> for any other course, so that older versions
-of Camna can open it too.</p>
-<p>Camna 1.0.0 opens only 0.1.0 courses. The next version of the app will open both.</p>
+<p>Use the lowest version that covers everything in the course, so that older versions of Camna can open it
+too. For example, a course with sections must have <code>"spec_version": "0.3.0"</code>, and one that uses
+nothing marked &ldquo;since&rdquo; a later version should have <code>0.1.0</code>.</p>
+<div class="wrap"><table>
+<tr><th>Format version</th><th>Opens in</th></tr>
+<tr><td>0.1.0</td><td>Camna 1.0.0 and later</td></tr>
+<tr><td>0.2.0</td><td>Camna 1.1.0 and later</td></tr>
+<tr><td>0.3.0</td><td>Camna 1.2.0 and later</td></tr>
+</table></div>
 
 <h2>Updating a course</h2>
 <p>A learner's progress is kept on their device, never in the <code>.camna</code> file. It is linked to
-the course, module and block IDs. When you publish an update:</p>
+the course, section, module and block IDs. When you publish an update:</p>
 <ul>
   <li>raise <code>version</code>;</li>
   <li>keep every existing <code>id</code>, even if you change the content;</li>
-  <li>give new modules and blocks new IDs.</li>
+  <li>give new sections, modules and blocks new IDs.</li>
 </ul>
 <p>Learners then import the new file over the old one and keep their progress.</p>
 

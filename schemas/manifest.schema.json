@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Camna Manifest v0.2",
+  "title": "Camna Manifest v0.3",
   "type": "object",
   "required": [
     "spec_version",
@@ -14,7 +14,8 @@
       "type": "string",
       "enum": [
         "0.1.0",
-        "0.2.0"
+        "0.2.0",
+        "0.3.0"
       ]
     },
     "id": {
@@ -62,6 +63,59 @@
     "license": {
       "type": "string"
     },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "order"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "test": {
+            "type": "object",
+            "required": [
+              "blocks"
+            ],
+            "properties": {
+              "blocks": {
+                "type": "string"
+              },
+              "pass_percent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
     "modules": {
       "type": "array",
       "items": {
@@ -75,6 +129,9 @@
         ],
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "section_id": {
             "type": "string"
           },
           "title": {
